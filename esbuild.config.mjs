@@ -1,4 +1,7 @@
 import esbuild from "esbuild";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import process from "process";
 import { builtinModules } from "node:module";
 
@@ -9,6 +12,72 @@ if you want to view the source, please visit the github repository of this plugi
 `;
 
 const prod = process.argv[2] === "production";
+
+function resolveObsidianPluginDirs() {
+	if (process.env.OBSIDIAN_PLUGIN_DIR) {
+		return [process.env.OBSIDIAN_PLUGIN_DIR];
+	}
+
+	let pluginId = "people-graph";
+	try {
+		const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+		if (manifest && typeof manifest.id === "string" && manifest.id.trim()) {
+			pluginId = manifest.id.trim();
+		}
+	} catch {
+		// Fall back to default plugin ID
+	}
+
+	const configCandidates = [
+		path.join(os.homedir(), "Library", "Application Support", "obsidian", "obsidian.json"),
+		path.join(os.homedir(), ".config", "obsidian", "obsidian.json"),
+		process.env.APPDATA ? path.join(process.env.APPDATA, "obsidian", "obsidian.json") : "",
+	].filter(Boolean);
+
+	const dirs = new Set();
+	for (const configPath of configCandidates) {
+		if (!fs.existsSync(configPath)) continue;
+		try {
+			const data = JSON.parse(fs.readFileSync(configPath, "utf8"));
+			const vaults = data && data.vaults && typeof data.vaults === "object" ? Object.values(data.vaults) : [];
+			for (const vault of vaults) {
+				if (!vault || typeof vault.path !== "string") continue;
+				const targetDir = path.join(vault.path, ".obsidian", "plugins", pluginId);
+				if (fs.existsSync(targetDir)) {
+					dirs.add(targetDir);
+				}
+			}
+		} catch {
+			// Ignore unreadable config files
+		}
+	}
+	return [...dirs];
+}
+
+function syncToObsidian() {
+	const targetDirs = resolveObsidianPluginDirs();
+	if (targetDirs.length === 0) return;
+
+	const filesToCopy = ["main.js", "manifest.json", "styles.css"];
+	for (const targetDir of targetDirs) {
+		for (const fileName of filesToCopy) {
+			if (!fs.existsSync(fileName)) continue;
+			fs.copyFileSync(fileName, path.join(targetDir, fileName));
+		}
+		console.log(`[people-graph] Synced ${filesToCopy.join(", ")} -> ${targetDir}`);
+	}
+}
+
+const syncPlugin = {
+	name: "sync-to-obsidian",
+	setup(build) {
+		build.onEnd((result) => {
+			if (result.errors.length === 0) {
+				syncToObsidian();
+			}
+		});
+	},
+};
 
 const context = await esbuild.context({
 	banner: {
@@ -39,6 +108,7 @@ const context = await esbuild.context({
 	sourcemap: prod ? false : "inline",
 	treeShaking: true,
 	outfile: "main.js",
+	plugins: [syncPlugin],
 });
 
 if (prod) {

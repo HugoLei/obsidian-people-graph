@@ -1,114 +1,196 @@
 # Obsidian People Graph
 
-A visual force-directed graph of people and friends in your vault. See your personal network as an interactive map with photo nodes, closeness-based positioning, and company clustering.
+一款面向 **个人人脉管理** 与 **职场组织/晋升博弈分析** 的 Obsidian 可视化图谱插件。基于本地 Markdown 笔记的 Frontmatter 数据，提供 **组织层级树**、**Peer 博弈对比**、**自由关系网络** 三种可切换视图，以及可自由叠加的 **立场着色**、**话语权角标**、**圈子高亮** 与 **脱敏模式**。
 
 ![People Graph](Obisidian-People-Graph.png)
 
-## Features
+---
 
-- **Force-directed graph** — people are rendered as circular nodes connected by relationship edges
-- **Closeness positioning** — nodes with higher closeness scores orbit closer to the center "You" node
-- **Company clustering** — people from the same company are grouped together
-- **Photo nodes** — circular photos from your vault, with a default avatar silhouette fallback
-- **Closeness ring colors** — green (8-10), orange (4-7), gray (1-3)
-- **Click to open** — click any person node to open their note
-- **Hover tooltips** — see name, company, role, and closeness at a glance
-- **Zoom and pan** — scroll to zoom, drag to pan, double-click to reset
-- **Live updates** — graph refreshes automatically when you edit a note
-- **Configurable** — choose which frontmatter field identifies person notes, exclude folders, toggle edges, clustering, and more
+## 核心功能
 
-## Setup
+### 1. 三种可切换视图模式
+* **组织层级树（Hierarchy）**：
+  * 按 `manager`（实线上级）自动构建自上而下的汇报树，`dotted_manager`（虚线上级）以虚线弧线叠加展示。
+  * 未挂入主汇报线的跨部门人物/外部评委自动归入右侧 **「跨部门 / 未挂汇报线」** 区域，不打乱主树。
+  * 支持大团队降噪：节点底部显示 `team_size`（管辖人数）与下属数量胶囊，**点击即可折叠/展开子树**；顶部支持一键 **「收起下属 / 全部展开」**（自动折叠你同级及以下的下属子树，直看管理层与核心竞争格局）。
+  * 支持 **「触达路径（从我出发）」**：右键人物或在右侧详情抽屉中一键开启，自动展开沿途被折叠的上级节点，并高亮从你出发沿汇报线与正向关系到达目标大佬的最短路径。
+* **Peer 博弈对比（Peer Compare）**：
+  * 顶部芯片条自动优先展示标记为 `peer_rival` 或同 `level` 的候选对手。
+  * **单选 1 个对手 → 1v1 三栏博弈图**：干系人池自动纳入所有高话语权人物（防止遗漏未触达盲区），自动划分 **我方优势区 / 摇摆与争夺区 / 对手护城河与盲区**，并在底部直观对比双方团队规模与强支持数量；高权重未触达人物自动标注 `盲区预警` / `未触达`。
+  * **多选 2+ 个对手 → 1vN 矩阵热力图**：行按盲区预警与话语权排序，列横向对比我与多个 Peer 对每位关键评委的关系强度与渊源标签（双击任意对手芯片可快速切回与该对手的 1v1 对比）。
+* **关系网络（Force Network）**：
+  * 经典的以“我”为中心的力导向靶心图：按亲密度（`closeness`）控制距离中心远近，支持部门/公司聚类、关系曲线避让与边选中高亮。
 
-### 1. Install the plugin
+### 2. 跨模式共享的叠加图层
+顶部控制栏的滤镜开关在三种视图下均可自由组合：
+* **立场着色（Stance）**：按对我的立场对节点边框/色条着色（强支持 / 友善 / 中立 / 偏对手 / 竞争Peer / 阻力）。
+* **话语权（Power）**：突出显示晋升关键人物角标（`拍板` / `评委` / `强影响`）。
+* **圈子高亮（Circles）**：按钮与「立场着色」并排显示，默认收起、不在界面上暴露任何具体圈子名称；点击展开下拉面板后可单选/多选圈子，高亮圈内成员与跨层级暗线，点击外部立即收起。
+* **脱敏模式（Anonymize）**：一键将真实姓名替换为 `拍板-1` / `评委-1` / `Peer-1` / `成员-1`，同时隐藏头像和敏感备注，方便安全浏览。
 
-Search for **"People Graph"** in Settings > Community Plugins > Browse, then click Install and Enable.
+### 3. 右侧详情抽屉、快速搜索与交互
+* **可固定的右侧详情抽屉（Inspector Drawer）**：
+  * **单击任意人物节点**即可在右侧打开人物详情抽屉（不打断画布缩放与位置），集中展示：**晋升态势**（话语权、立场、管辖规模）、**触达分析**（实时计算从我出发的最短路径或盲区预警）、**上下级汇报链**、**双向合并的关联关系清单**、以及**完整事实与备注**。
+  * 抽屉内的上级、下属、关系对象和触达路径中间人均可**直接点击顺藤摸瓜切换查看**；「所属圈子」默认隐藏防泄露，仅在点击「点击显示」或开启圈子高亮时展现，脱敏模式下自动隐藏圈子与备注。
+* **顶部快速搜索**：支持按姓名、部门、职位、职级实时检索，选中后自动展开其所在层级、居中聚焦并打开右侧详情抽屉。
+* **右键菜单联动**：
+  * `打开笔记` / `编辑人物详情`（可视化表单编辑后自动写回 Frontmatter，不破坏正文与其他字段）
+  * `与我进行 Peer 博弈对比`（从层级树或关系网络一键跳入对比视图并锁定该对手）
+  * `在组织层级树中定位`（从 Peer 对比或关系网络一键跳回层级树并居中高亮）
+  * `查看触达路径（从我出发）` / `折叠或展开下属子树`
+* **基础画布操作**：**单击节点**在右侧查看详情，**双击节点**打开对应笔记，**单击任意连线**（汇报线、虚线汇报或关系曲线）高亮该连线并聚焦两端人物，点击空白处取消高亮；滚轮缩放、拖拽平移，双击空白处重置视角/自适应画布；右上角支持导出 PNG（适用于 SVG 视图）。
+* **实时刷新**：编辑任意人物笔记的 Frontmatter 后自动刷新图谱。
 
-### 2. Create person notes
+---
 
-Add frontmatter to your notes to identify them as people:
+## 快速上手
+
+### 1. 准备自己的“我”节点
+在代表你自己的笔记 Frontmatter 中添加 `is_self: true`（用于计算触达路径、作为 Peer 对比中的“我方”以及关系网络中心）：
 
 ```yaml
 ---
 type: person
-name: Jane Doe
-photo: attachments/jane.jpg
-company: Acme Corp
-role: Engineer
+name: 我的名字
+is_self: true
+department: 基础架构部
+role: 高级技术经理
+level: P8
+manager: 王总监
+team_size: 20
+circles:
+  - 核心班底
+---
+```
+
+### 2. 创建关键人物笔记
+对于 200 人大团队，**无需为所有一线员工建档**——只需为核心决策层、晋升评委、竞争 Peer 和关键合作方（通常 25～45 人）建档，并用 `team_size` 记录各自带兵规模即可：
+
+```yaml
+---
+type: person
+name: 王总监
+photo: attachments/wang.jpg
+company: 某司
+department: 基础架构部
+role: 技术总监
+level: P9
+manager: 李VP
+dotted_manager: 赵CTO
+team_size: 45
+power: committee
+stance: sponsor
+circles:
+  - 核心班底
+  - 前司系
 closeness: 8
-knows:
-  - "[[John Smith]]"
-  - "[[Mike Lee]]"
+relationTags:
+  - 导师
+relationships:
+  - "李VP | 提拔, 嫡系 | +2"
+  - "张三 | 业务合作 | +1"
+  - "赵经理 | 资源竞争 | -1"
+remarks:
+  - "事实：2023年与李VP从前司一起过来"
+  - "事实：Q3核心项目对我方交付评价很高"
 tags:
   - people
 ---
 ```
 
-### Field reference
+### 3. 打开图谱与快捷编辑
+* 点击左侧功能栏的 **人物图标**，或通过命令面板（`Cmd/Ctrl + P`）执行 **`People Graph: Open graph`**。
+* 右键图谱中的任意节点选择 **「编辑人物详情」**，或在打开某个人物笔记时执行命令 **`People Graph: Edit details of active person`**，即可在弹窗中维护汇报线、话语权、立场、圈子、备注和带强度的关系列表。
 
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `type` | string | No | Default field used to identify person notes (configurable in settings) |
-| `name` | string | No | Display name on graph node (falls back to filename) |
-| `photo` | string | No | Vault-relative path to photo file |
-| `company` | string | No | Used for clustering nodes |
-| `role` | string | No | Shown on hover tooltip |
-| `closeness` | number 1-10 | No | Distance from center (default: 5). 10 = closest, 1 = furthest |
-| `knows` | wikilink(s) | No | Edges drawn between these people. Supports array or single value |
-| `tags` | string array | No | For filtering in future versions |
-| `is_self` | boolean | No | Mark this note as "you" — becomes the center node of the graph |
+---
 
-The detection field and value are configurable in settings. For example, you can use `tags: [people]` instead of `type: person`.
+## Frontmatter 字段参考
 
-To mark one of your person notes as "you" (the center of the graph), add `is_self: true` to its frontmatter:
+所有新增字段均为**可选**，向后兼容旧版笔记，且支持中英文别名：
+
+| 字段 | 支持别名 | 类型 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `type` | 可在设置中自定义 | string | 识别人物笔记的字段，默认匹配 `type: person` |
+| `name` | — | string | 节点显示名（省略时回退为文件名） |
+| `is_self` | — | boolean | 标记为“我”，用于触达路径、Peer 对比与网络中心 |
+| `photo` | 可在设置中自定义 | string | 头像路径（Vault 相对路径） |
+| `company` | `公司` | string | 所属公司 |
+| `department` | `dept`, `部门` | string | 所属部门 / 业务线（优先用于层级排序与聚类） |
+| `role` | `title`, `职位` | string | 职位 / 角色 |
+| `level` | `grade`, `职级` | string | 职级（如 `P8`、`总监`），用于自动优先识别同级 Peer |
+| `manager` | `reports_to`, `reportsTo`, `上级`, `汇报对象` | string | 实线汇报上级（笔记名、路径或显示名），用于生成组织层级树 |
+| `dotted_manager` | `dottedManager`, `虚线上级` | string | 虚线汇报上级，以虚线弧线叠加展示 |
+| `team_size` | `teamSize`, `团队规模` | number | 管辖团队人数，用于折叠下属并对比带兵规模 |
+| `power` | `influence`, `话语权` | enum | 晋升话语权：`decision`（拍板）/ `committee`（评委）/ `influencer`（强影响）/ `normal`（普通，默认） |
+| `stance` | `立场` | enum | 对我的立场：`sponsor`（强支持）/ `ally`（友善）/ `neutral`（中立，默认）/ `rival_leaning`（偏对手）/ `peer_rival`（竞争Peer）/ `blocker`（阻力） |
+| `circles` | `circle`, `factions`, `faction`, `圈子`, `阵营` | string[] | 所属圈子/派系，支持一人多圈 |
+| `closeness` | `亲密程度` | number (1–10) | 与我的亲密程度（默认 `5`），用于关系网络视图的距离与颜色 |
+| `relationTags` | `relation_tags`, `relationshipTags`, `关系标签` | string[] | 你与此人的直接关系标签（如 `校友`、`老乡`） |
+| `relationships` | `relations`, `关系` | string[] | 与他人的关系列表，格式见下方说明 |
+| `knows` | — | string[] | 兼容旧版的无标签关系列表，会自动与 `relationships` 合并 |
+| `remarks` | `remark`, `备注` | string[] | 多条备注/事实记录（开启脱敏模式时自动隐藏） |
+| `tags` | — | string[] | 笔记标签 |
+
+### `relationships` 格式说明
+采用纯字符串列表格式，可直接在 Obsidian 的 **Properties** 面板中作为 List 编辑（无需 `[[ ]]`）：
 
 ```yaml
----
-type: person
-name: Your Name
-is_self: true
-photo: attachments/me.jpg
----
+relationships:
+  - "李VP | 提拔, 嫡系 | +2"
+  - "张三 | 项目合作 | +1"
+  - "王经理 | 校友"
+  - "赵经理 | -1"
 ```
 
-### 3. Open the graph
+* **格式**：`"目标人物 | 标签1, 标签2 | 强度"`（标签和强度均为可选）。
+* **强度取值（`-2` 到 `+2`）**：
+  * `+2`：强支持 / 嫡系 / 提拔（深绿粗实线）
+  * `+1`：友好 / 合作 / 信任（浅绿实线）
+  * `0`：普通认识（灰线）
+  * `-1`：摩擦 / 偏冷 / 业务重叠（橙色虚线）
+  * `-2`：强竞争 / 冲突 / 对立（红色虚线）
+* **自动推导**：若省略第 3 段强度，插件会根据标签关键词自动推导极性（如 `嫡系/提拔/靠山` → `+2`，`合作/盟友/前司` → `+1`，`摩擦/重叠` → `-1`，`竞争/冲突/对立` → `-2`）。
+* **双向合并**：如果 A 写了 B、B 也写了 A，插件会自动合并双方的标签并取更显著的强度。
 
-- Click the **people icon** in the left ribbon, or
-- Open the command palette (Cmd/Ctrl+P) and search for **"Open People Graph"**
+---
 
-## Settings
+## 插件设置
 
-| Setting | Description | Default |
-|---|---|---|
-| Frontmatter field | Which field identifies person notes | `type` |
-| Field value | What value to match | `person` |
-| Exclude paths | Comma-separated folders/files to skip | `Templates` |
-| Enable clustering | Group nodes by company | On |
-| Cluster strength | How strongly same-company nodes attract | 0.3 |
-| Show edges | Draw lines between people who know each other | On |
-| Edge opacity | Opacity of relationship lines | 0.4 |
-| Show closeness ring | Color node ring by closeness score | On |
+| 设置项 | 说明 | 默认值 |
+| :--- | :--- | :--- |
+| Frontmatter field | 用于识别人物笔记的字段名 | `type` |
+| Field value | 人物笔记字段匹配值 | `person` |
+| Photo field | 头像路径字段名 | `photo` |
+| Exclude paths | 跳过扫描的目录/路径（逗号分隔） | `Templates` |
+| Default view mode | 打开图谱时的默认视图（`hierarchy` / `peer-compare` / `network`） | `hierarchy` |
+| Show stance ring by default | 默认开启「立场着色」 | 开启 |
+| Show power badge by default | 默认开启「话语权角标」 | 开启 |
+| Enable company clustering | 在关系网络视图中按部门/公司聚类 | 开启 |
+| Cluster strength | 聚类引力强度（0.0–1.0） | `0.3` |
+| Show relationship edges | 显示人物间关系连线 | 开启 |
+| Edge opacity | 关系连线透明度（0.0–1.0） | `0.4` |
+| Show relationship labels | 全局显示边上的关系标签 | 开启 |
+| Relationship label font size | 关系标签字号（6–24） | `10` |
+| Show closeness ring color | 关系网络视图关闭立场着色时，按亲密度着色外环 | 开启 |
 
-## Privacy
+---
 
-To build the graph, this plugin scans your vault's markdown files for notes that match your configured person frontmatter (it reads file paths and frontmatter only). It runs entirely locally and makes **no network requests** — your data never leaves your vault.
+## 隐私与安全
 
-## Roadmap
+* 本插件**完全在本地运行，不发起任何网络请求**，所有人物关系数据仅保存在你的本地 Obsidian Vault 中。
+* 职场立场、派系与竞争分析属于高敏感个人资料，建议仅存放在私人设备/私密 Vault 中，展示或浏览时可随时开启顶部工具栏的 **「脱敏模式」**。
 
-Ideas planned for future releases:
+---
 
-- Export graph as SVG (PNG export is already av1ailable from the view toolbar)
-- Filter view by tag or company
-- Color themes
-
-## Development
+## 本地开发与构建
 
 ```bash
-# Install dependencies
+# 安装依赖
 npm install
 
-# Build for production
+# 生产构建（类型检查 + 打包生成 main.js，并自动同步到本地已安装的 Obsidian 插件目录）
 npm run build
 
-# Development mode (watch)
+# 开发监听模式（代码保存自动重编并同步到 Obsidian）
 npm run dev
 ```
